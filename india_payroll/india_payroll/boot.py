@@ -1,5 +1,36 @@
 import frappe
 
+DESKTOP_PAGE = "desktop"
+HOME_REDIRECT_PAGE = "home-redirect"
+
+
+def force_home_page(bootinfo) -> None:
+	"""
+	boot_session hook — keeps the Desktop app-picker grid out of the boot info.
+
+	This deployment hides that grid entirely (see public/js/hide_desktop_page.js
+	for the client-side half and the reasoning). The piece that cannot be fixed
+	in the browser alone is core's own fallback: add_home_page() in
+	frappe/boot.py reads the `desktop:home_page` default, tries to load that
+	Page, and on *any* DoesNotExistError or PermissionError quietly falls back
+	to `bootinfo["home_page"] = "desktop"`.
+
+	That fallback is not hypothetical. It fires if the `home-redirect` Page is
+	missing because migrate has not run yet, or if a restricted user cannot
+	read it. The user then lands on the launcher grid with "desktop" never
+	appearing in the URL, so a route-level guard never sees it.
+
+	Rewriting the value here closes that path at the source. If `home-redirect`
+	itself is missing there is nothing better to point at, so the stock value
+	is left alone rather than booting users to a 404 — the client-side guard
+	still redirects them off the grid in that case.
+	"""
+	if bootinfo.get("home_page") != DESKTOP_PAGE:
+		return
+
+	if frappe.db.exists("Page", HOME_REDIRECT_PAGE):
+		bootinfo["home_page"] = HOME_REDIRECT_PAGE
+
 
 def filter_hidden_workspaces(bootinfo) -> None:
 	"""
