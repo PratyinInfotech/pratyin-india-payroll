@@ -33,6 +33,10 @@ app_include_js = [
 	# Replaces frappe's About dialog with a Pratyin one. Must load after the
 	# desk bundle, which app_include_js guarantees.
 	"/assets/india_payroll/js/about_override.js",
+	# Redirects the Desktop app-picker grid to the Home workspace and drops it
+	# from the sidebar dropdown. Must load after the desk bundle, which
+	# app_include_js guarantees.
+	"/assets/india_payroll/js/hide_desktop_page.js",
 ]
 
 # include js, css files in header of web template
@@ -131,7 +135,12 @@ before_uninstall = "india_payroll.uninstall.before_uninstall"
 # Strips links to Workspace.is_hidden workspaces from the merged Home sidebar
 # for every user, including Administrator (stock Frappe only hides them from
 # users without the Workspace Manager role).
-boot_session = ["india_payroll.india_payroll.boot.filter_hidden_workspaces"]
+boot_session = [
+	"india_payroll.india_payroll.boot.filter_hidden_workspaces",
+	# Stops core's add_home_page() falling back to the Desktop app-picker grid
+	# when the configured home page cannot be loaded.
+	"india_payroll.india_payroll.boot.force_home_page",
+]
 
 # Permissions
 # -----------
@@ -192,6 +201,14 @@ permission_query_conditions = {
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "india_payroll.event.get_events"
 # }
+
+# Refuses the Desktop app-picker grid server-side, for every user including
+# Administrator. The JS guards in hide_desktop_page.js redirect the routes
+# that lead there; this stops the page being served at all to anything that
+# asks for it directly.
+override_whitelisted_methods = {
+	"frappe.desk.desk_page.getpage": "india_payroll.india_payroll.desk_page.getpage",
+}
 
 # Payroll Hooks
 # -------------
